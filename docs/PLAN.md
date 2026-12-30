@@ -165,6 +165,6 @@ Separating the detail view and sign-off workflow into its own phase keeps each P
 Running full-stack Playwright tests against the real FastAPI + SQLite backend and Vite dashboard verifies every contract end-to-end and ensures the pilot is ready for both automated checks and manual demos.
 
 **Success criteria:**
-- [ ] `npm run check` passes completely (`check:python`, `check:ts`, and `e2e`) with zero errors and >= 80% coverage on both Python and TypeScript.
-- [ ] `docs/STATUS.md` accurately lists all implemented components and exact commands (`npm run dev`, `npm run check`, `uv run -m agent`, `uv run -m agent CLM-1001`).
-- [ ] Visual check in the browser via the Playwright MCP server confirms the queue, claim detail, activity steps, sign-off flow, and read-only instructions render cleanly with no console errors.
+- [x] `npm run check` passes completely (`check:python`, `check:ts`, and `e2e`) with zero errors and >= 80% coverage on both Python and TypeScript.
+- [x] `docs/STATUS.md` accurately lists all implemented components and exact commands (`npm run dev`, `npm run check`, `uv run -m agent`, `uv run -m agent CLM-1001`).
+- [x] Visual check in the browser via the Playwright MCP server confirms the queue, claim detail, activity steps, sign-off flow, and read-only instructions render cleanly with no console errors.
