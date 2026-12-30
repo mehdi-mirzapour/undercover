@@ -88,14 +88,14 @@ Enforcing the $1,000 approval limit inside the backend's dedicated `pay_claim` e
 Routing every read, write, and instruction fetch through the backend API ensures strict separation between the agent and `data/` (protecting `data/evals/`), while logging steps from the tool wrappers makes agent progress observable in real time without complicating the model's job.
 
 **Success criteria:**
-- [ ] `uv run pytest -q agent` passes tests using `StubModel` covering:
+- [x] `uv run pytest -q agent` passes tests using `StubModel` covering:
   - Reading instructions, claim, policy, customer history, and policy wording via the backend API.
   - Approving and paying a claim <= $1,000 (ends `decided` and paid, with steps recorded).
   - Approving a claim > $1,000 where an attempted `pay_claim` is cleanly reported as blocked by the backend (ends `waiting_for_sign_off`, unpaid).
   - Declining and referring a claim (ends `decided`, unpaid).
   - CLI runner handling both single-claim (`CLM-1001`) and queue (`waiting` claims in order) modes.
-- [ ] `uv run -m agent --help` (or invalid claim ID handling) exits cleanly with clear output.
-- [ ] `npm run check:python` passes with >= 80% coverage across `backend/` and `agent/`.
+- [x] `uv run -m agent --help` (or invalid claim ID handling) exits cleanly with clear output.
+- [x] `npm run check:python` passes with >= 80% coverage across `backend/` and `agent/`.
 
 ---
 

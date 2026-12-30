@@ -1,9 +1,9 @@
 # Status
 
-Pilot implementation in progress (Phases 1 and 2 complete):
+Pilot implementation in progress (Phases 1 to 3 complete):
 
 - `backend/`: SQLite database (`data/undercover.db`) seeded idempotently from `data/`, read-only endpoints for claims, policies, customers, policy wording, agent instructions, and handlers, plus lifecycle endpoints (`start`, `steps`, `decision`, guarded `pay` enforcing the $1,000 sign-off limit, and `sign-off`).
-- `agent/`: skeleton entry point `run(claim_id, thread_id)`.
+- `agent/`: LangChain `create_agent` on OpenRouter (`openai/gpt-6-luna` with low reasoning effort by default, or `MODEL_NAME`), reading instructions and operating strictly through the backend API with step-by-step logging and CLI runner.
 - `dashboard/`: skeleton health page.
 - `e2e/`: skeleton health test.
 
@@ -11,3 +11,5 @@ Pilot implementation in progress (Phases 1 and 2 complete):
 
 - `npm run dev` — start the backend and dashboard.
 - `npm run check` — run all Python, TypeScript, and Playwright checks.
+- `uv run -m agent` — work every waiting claim in queue order.
+- `uv run -m agent CLM-1001` — work one claim.
