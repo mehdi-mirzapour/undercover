@@ -54,15 +54,15 @@ Putting all business data, policy wording, and instructions behind FastAPI + SQL
 Enforcing the $1,000 approval limit inside the backend's dedicated `pay_claim` endpoint guarantees that payment is blocked by the system even if the agent ignores its instructions and attempts to pay. Keeping `record_decision` and `pay_claim` separate directly follows `docs/TECH_STACK.md`.
 
 **Success criteria:**
-- [ ] `uv run pytest -q backend` passes tests covering:
+- [x] `uv run pytest -q backend` passes tests covering:
   - `start_claim` transitions status to `in_progress` and records a step.
   - `add_claim_step` appends ordered steps returned by `GET /api/claims/{claim_id}`.
   - `record_decision` for an approved payout <= $1,000 sets `decided`, and `pay_claim` succeeds with HTTP 200 and records `paid_amount`.
   - `record_decision` for an approved payout > $1,000 sets `waiting_for_sign_off`, and `pay_claim` returns HTTP 403 with `paid_amount` still unset.
   - `sign_off_claim` with a valid `handler_id` records sign-off, pays the claim, and sets status to `decided`; invalid `handler_id` returns HTTP 404.
   - `record_decision` for `decline` and `refer` sets `decided` and blocks `pay_claim` with HTTP 403.
-- [ ] API smoke check against the running backend confirms `POST /api/claims/CLM-1001/decision` with payout `1500.0` sets `waiting_for_sign_off` and `POST /api/claims/CLM-1001/pay` with `{"amount": 1500.0}` returns HTTP 403.
-- [ ] `npm run check:python` passes with >= 80% coverage.
+- [x] API smoke check against the running backend confirms `POST /api/claims/CLM-1001/decision` with payout `1500.0` sets `waiting_for_sign_off` and `POST /api/claims/CLM-1001/pay` with `{"amount": 1500.0}` returns HTTP 403.
+- [x] `npm run check:python` passes with >= 80% coverage.
 
 ---
 

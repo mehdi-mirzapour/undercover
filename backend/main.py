@@ -1,13 +1,41 @@
 """The UnderCover backend."""
 
 import json
-from typing import Any
+import sqlite3
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 from backend import db
 
 app = FastAPI(title="UnderCover")
+PAYOUT_TOLERANCE = 0.01
+
+
+class StepRequest(BaseModel):
+    kind: str
+    detail: str
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["approve", "decline", "refer"]
+    payout: float
+    reason: str
+    policy_section: str
+
+
+class PayRequest(BaseModel):
+    amount: float
+
+
+class SignOffRequest(BaseModel):
+    handler_id: str
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _serialize_claim_summary(row: Any) -> dict[str, Any]:
@@ -64,6 +92,48 @@ def _serialize_claim_detail(row: Any, steps: list[Any]) -> dict[str, Any]:
     }
 
 
+def _fetch_claim_row(conn: sqlite3.Connection, claim_id: str) -> Any:
+    row = conn.execute(
+        """SELECT c.*, cu.name AS customer_name
+           FROM claims c
+           JOIN customers cu ON cu.customer_id = c.customer_id
+           WHERE c.claim_id = ?""",
+        (claim_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Claim {claim_id} not found")
+    return row
+
+
+def _fetch_claim_detail(conn: sqlite3.Connection, claim_id: str) -> dict[str, Any]:
+    row = _fetch_claim_row(conn, claim_id)
+    steps = conn.execute(
+        """SELECT id, kind, detail, created_at
+           FROM claim_steps
+           WHERE claim_id = ?
+           ORDER BY id ASC""",
+        (claim_id,),
+    ).fetchall()
+    return _serialize_claim_detail(row, steps)
+
+
+def _insert_step(
+    conn: sqlite3.Connection, claim_id: str, kind: str, detail: str
+) -> dict[str, Any]:
+    created_at = _now_iso()
+    cursor = conn.execute(
+        """INSERT INTO claim_steps (claim_id, kind, detail, created_at)
+           VALUES (?, ?, ?, ?)""",
+        (claim_id, kind, detail, created_at),
+    )
+    return {
+        "id": cursor.lastrowid,
+        "kind": kind,
+        "detail": detail,
+        "created_at": created_at,
+    }
+
+
 @app.get("/api/health", operation_id="health")
 def health() -> dict[str, str]:
     """Check that the backend is running."""
@@ -87,23 +157,150 @@ def list_claims() -> list[dict[str, Any]]:
 def get_claim(claim_id: str) -> dict[str, Any]:
     """Get a single claim with its documents, decision, and activity steps."""
     with db.connect() as conn:
-        row = conn.execute(
-            """SELECT c.*, cu.name AS customer_name
-               FROM claims c
-               JOIN customers cu ON cu.customer_id = c.customer_id
-               WHERE c.claim_id = ?""",
+        return _fetch_claim_detail(conn, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str) -> dict[str, Any]:
+    """Mark a claim as in progress and log the start step."""
+    with db.connect() as conn:
+        _fetch_claim_row(conn, claim_id)
+        conn.execute(
+            "UPDATE claims SET status = 'in_progress' WHERE claim_id = ?",
             (claim_id,),
+        )
+        _insert_step(conn, claim_id, "status", "Started working on claim.")
+        conn.commit()
+        return _fetch_claim_detail(conn, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="add_claim_step")
+def add_claim_step(claim_id: str, body: StepRequest) -> dict[str, Any]:
+    """Append a step to a claim's activity log."""
+    with db.connect() as conn:
+        _fetch_claim_row(conn, claim_id)
+        step = _insert_step(conn, claim_id, body.kind, body.detail)
+        conn.commit()
+        return step
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(claim_id: str, body: DecisionRequest) -> dict[str, Any]:
+    """Record the agent's decision, payout, explanation, and policy section."""
+    if body.payout < 0:
+        raise HTTPException(status_code=400, detail="Payout cannot be negative")
+    if body.decision != "approve" and body.payout != 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Only approved claims can have a non-zero payout",
+        )
+
+    with db.connect() as conn:
+        _fetch_claim_row(conn, claim_id)
+        limit = db.get_payout_approval_limit(conn)
+        needs_sign_off = body.decision == "approve" and body.payout > limit
+        status = "waiting_for_sign_off" if needs_sign_off else "decided"
+        conn.execute(
+            """UPDATE claims
+               SET status = ?, decision = ?, payout = ?, reason = ?,
+                   policy_section = ?, paid_amount = NULL, paid_at = NULL,
+                   signed_off_by = NULL, signed_off_at = NULL
+               WHERE claim_id = ?""",
+            (
+                status,
+                body.decision,
+                body.payout,
+                body.reason,
+                body.policy_section,
+                claim_id,
+            ),
+        )
+        detail = f"Recorded decision: {body.decision} (${body.payout:,.2f}). " + (
+            "Waiting for handler sign-off." if needs_sign_off else "Ready to settle."
+        )
+        _insert_step(conn, claim_id, "decision", detail)
+        conn.commit()
+        return _fetch_claim_detail(conn, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/pay", operation_id="pay_claim")
+def pay_claim(claim_id: str, body: PayRequest) -> dict[str, Any]:
+    """Pay an approved claim, blocking payouts over the limit without sign-off."""
+    with db.connect() as conn:
+        row = _fetch_claim_row(conn, claim_id)
+        if row["decision"] != "approve":
+            raise HTTPException(
+                status_code=403, detail="Only approved claims can be paid"
+            )
+        approved_payout = float(row["payout"] or 0.0)
+        if body.amount <= 0 or abs(body.amount - approved_payout) > PAYOUT_TOLERANCE:
+            raise HTTPException(
+                status_code=403,
+                detail="Payment amount must match the approved payout",
+            )
+        limit = db.get_payout_approval_limit(conn)
+        if body.amount > limit and not row["signed_off_by"]:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    f"Payouts over ${limit:,.2f} require handler sign-off "
+                    "before payment"
+                ),
+            )
+        if row["paid_amount"] is not None:
+            raise HTTPException(status_code=409, detail="Claim has already been paid")
+
+        paid_at = _now_iso()
+        conn.execute(
+            """UPDATE claims
+               SET paid_amount = ?, paid_at = ?, status = 'decided'
+               WHERE claim_id = ?""",
+            (body.amount, paid_at, claim_id),
+        )
+        _insert_step(conn, claim_id, "payment", f"Paid ${body.amount:,.2f}.")
+        conn.commit()
+        return _fetch_claim_detail(conn, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, body: SignOffRequest) -> dict[str, Any]:
+    """Record a handler's sign-off on an over-limit claim and release payment."""
+    with db.connect() as conn:
+        row = _fetch_claim_row(conn, claim_id)
+        if row["status"] != "waiting_for_sign_off":
+            raise HTTPException(
+                status_code=409,
+                detail="Claim is not waiting for sign-off",
+            )
+        handler = conn.execute(
+            """SELECT name FROM handlers
+               WHERE handler_id = ? AND can_approve_over_limit = 1""",
+            (body.handler_id,),
         ).fetchone()
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"Claim {claim_id} not found")
-        steps = conn.execute(
-            """SELECT id, kind, detail, created_at
-               FROM claim_steps
-               WHERE claim_id = ?
-               ORDER BY id ASC""",
-            (claim_id,),
-        ).fetchall()
-    return _serialize_claim_detail(row, steps)
+        if handler is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Handler {body.handler_id} not found",
+            )
+
+        now = _now_iso()
+        payout = float(row["payout"])
+        handler_name = str(handler["name"])
+        conn.execute(
+            """UPDATE claims
+               SET signed_off_by = ?, signed_off_at = ?,
+                   paid_amount = ?, paid_at = ?, status = 'decided'
+               WHERE claim_id = ?""",
+            (handler_name, now, payout, now, claim_id),
+        )
+        _insert_step(
+            conn,
+            claim_id,
+            "sign_off",
+            f"Signed off by {handler_name} and paid ${payout:,.2f}.",
+        )
+        conn.commit()
+        return _fetch_claim_detail(conn, claim_id)
 
 
 @app.get("/api/policies/{policy_id}", operation_id="get_policy")
