@@ -142,8 +142,8 @@ Building the brand system, navigation, queue overview, and read-only instruction
 Separating the detail view and sign-off workflow into its own phase keeps each PR/commit focused and lets us verify every claim state (`waiting`, `in_progress`, `waiting_for_sign_off`, `decided`) thoroughly in both unit tests and the browser.
 
 **Success criteria:**
-- [ ] `npm run check:ts` passes with >= 80% statement coverage.
-- [ ] With `npm run dev` running, inspecting the Claim Detail view in the browser via the Playwright MCP server confirms:
+- [x] `npm run check:ts` passes with >= 80% statement coverage.
+- [x] With `npm run dev` running, inspecting the Claim Detail view in the browser via the Playwright MCP server confirms:
   - Clicking `CLM-1001` displays the full story, 3 claimed items, 4 supporting documents, policy details (`UnderCover Premium`, Rome trip), and Maya Patel's prior claim history.
   - Activity steps posted via `POST /api/claims/{claim_id}/steps` appear in order in the Agent Activity panel.
   - A claim in `waiting_for_sign_off` shows the handler selector and **Sign off and pay** button; clicking it updates the claim to `Decided` and `Paid` and shows the signing handler's name.

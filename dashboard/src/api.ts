@@ -1,8 +1,12 @@
 import type {
   ClaimDecision,
+  ClaimDetail,
   ClaimStatus,
   ClaimSummary,
+  CustomerDetail,
+  HandlerRecord,
   InstructionsResponse,
+  PolicyDetail,
 } from "./types";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -57,6 +61,33 @@ export function fetchClaims(): Promise<ClaimSummary[]> {
   return requestJson<ClaimSummary[]>("/api/claims");
 }
 
+export function fetchClaim(claimId: string): Promise<ClaimDetail> {
+  return requestJson<ClaimDetail>(`/api/claims/${claimId}`);
+}
+
+export function fetchPolicy(policyId: string): Promise<PolicyDetail> {
+  return requestJson<PolicyDetail>(`/api/policies/${policyId}`);
+}
+
+export function fetchCustomer(customerId: string): Promise<CustomerDetail> {
+  return requestJson<CustomerDetail>(`/api/customers/${customerId}`);
+}
+
 export function fetchInstructions(): Promise<InstructionsResponse> {
   return requestJson<InstructionsResponse>("/api/instructions");
+}
+
+export function fetchHandlers(): Promise<HandlerRecord[]> {
+  return requestJson<HandlerRecord[]>("/api/handlers");
+}
+
+export function signOffClaim(
+  claimId: string,
+  handlerId: string,
+): Promise<ClaimDetail> {
+  return requestJson<ClaimDetail>(`/api/claims/${claimId}/sign-off`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handler_id: handlerId }),
+  });
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchClaims, fetchInstructions } from "./api";
+import { ClaimDetailView } from "./ClaimDetailView";
 import { InstructionsView } from "./InstructionsView";
 import { QueueView } from "./QueueView";
 import type { ClaimSummary } from "./types";
@@ -10,6 +11,7 @@ const POLL_INTERVAL_MS = 4000;
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("queue");
+  const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [claimsLoading, setClaimsLoading] = useState(true);
   const [claimsError, setClaimsError] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (activeTab !== "queue") return;
+    if (activeTab !== "queue" || selectedClaimId !== null) return;
     let active = true;
 
     const load = () => {
@@ -45,7 +47,7 @@ export function App() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [activeTab]);
+  }, [activeTab, selectedClaimId]);
 
   useEffect(() => {
     if (activeTab !== "instructions" || instructions !== null) return;
@@ -65,6 +67,38 @@ export function App() {
     };
   }, [activeTab, instructions]);
 
+  const renderMain = () => {
+    if (activeTab === "instructions") {
+      return (
+        <InstructionsView
+          instructions={instructions ?? ""}
+          loading={instructions === null && instructionsError === null}
+          error={instructionsError}
+        />
+      );
+    }
+    if (selectedClaimId) {
+      return (
+        <ClaimDetailView
+          claimId={selectedClaimId}
+          onBack={() => {
+            setSelectedClaimId(null);
+          }}
+        />
+      );
+    }
+    return (
+      <QueueView
+        claims={claims}
+        loading={claimsLoading}
+        error={claimsError}
+        onSelectClaim={(claimId) => {
+          setSelectedClaimId(claimId);
+        }}
+      />
+    );
+  };
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -78,6 +112,7 @@ export function App() {
             className={`nav-tab ${activeTab === "queue" ? "active" : ""}`}
             onClick={() => {
               setActiveTab("queue");
+              setSelectedClaimId(null);
             }}
           >
             Claims queue
@@ -87,6 +122,7 @@ export function App() {
             className={`nav-tab ${activeTab === "instructions" ? "active" : ""}`}
             onClick={() => {
               setActiveTab("instructions");
+              setSelectedClaimId(null);
             }}
           >
             Agent instructions
@@ -94,24 +130,7 @@ export function App() {
         </nav>
       </header>
 
-      <main>
-        {activeTab === "queue" ? (
-          <QueueView
-            claims={claims}
-            loading={claimsLoading}
-            error={claimsError}
-            onSelectClaim={() => {
-              // Claim detail view is added in Phase 5.
-            }}
-          />
-        ) : (
-          <InstructionsView
-            instructions={instructions ?? ""}
-            loading={instructions === null && instructionsError === null}
-            error={instructionsError}
-          />
-        )}
-      </main>
+      <main>{renderMain()}</main>
     </div>
   );
 }
