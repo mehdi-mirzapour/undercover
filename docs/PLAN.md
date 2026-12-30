@@ -119,8 +119,8 @@ Routing every read, write, and instruction fetch through the backend API ensures
 Building the brand system, navigation, queue overview, and read-only instructions first establishes clean component boundaries and styling rules before adding the richer claim detail and sign-off interactions.
 
 **Success criteria:**
-- [ ] `npm run check:ts` passes (Prettier, ESLint, `tsc`, and Vitest with >= 80% statement coverage).
-- [ ] With `npm run dev` running, inspecting `http://localhost:5173` in the browser via the Playwright MCP server confirms:
+- [x] `npm run check:ts` passes (Prettier, ESLint, `tsc`, and Vitest with >= 80% statement coverage).
+- [x] With `npm run dev` running, inspecting `http://localhost:5173` in the browser via the Playwright MCP server confirms:
   - The queue renders all 25 claims with `CLM-1001`, status counts, and formatted USD amounts.
   - Switching to **Agent instructions** displays the read-only prompt from `GET /api/instructions` with no editable inputs.
   - Visual layout matches `docs/BRAND.md` (fonts loaded, `#F0F4F5` surface, rounded outline-free white cards, no single-edge borders or top hairlines).

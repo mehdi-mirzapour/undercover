@@ -1,10 +1,10 @@
 # Status
 
-Pilot implementation in progress (Phases 1 to 3 complete):
+Pilot implementation in progress (Phases 1 to 4 complete):
 
 - `backend/`: SQLite database (`data/undercover.db`) seeded idempotently from `data/`, read-only endpoints for claims, policies, customers, policy wording, agent instructions, and handlers, plus lifecycle endpoints (`start`, `steps`, `decision`, guarded `pay` enforcing the $1,000 sign-off limit, and `sign-off`).
 - `agent/`: LangChain `create_agent` on OpenRouter (`openai/gpt-6-luna` with low reasoning effort by default, or `MODEL_NAME`), reading instructions and operating strictly through the backend API with step-by-step logging and CLI runner.
-- `dashboard/`: skeleton health page.
+- `dashboard/`: Branded UnderCover dashboard with live-refreshing claims queue, status counts and filters, USD formatting, and read-only agent instructions view.
 - `e2e/`: skeleton health test.
 
 ## Commands
