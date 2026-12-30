@@ -54,15 +54,15 @@ Putting all business data, policy wording, and instructions behind FastAPI + SQL
 Enforcing the $1,000 approval limit inside the backend's dedicated `pay_claim` endpoint guarantees that payment is blocked by the system even if the agent ignores its instructions and attempts to pay. Keeping `record_decision` and `pay_claim` separate directly follows `docs/TECH_STACK.md`.
 
 **Success criteria:**
-- [x] `uv run pytest -q backend` passes tests covering:
+- [ ] `uv run pytest -q backend` passes tests covering:
   - `start_claim` transitions status to `in_progress` and records a step.
   - `add_claim_step` appends ordered steps returned by `GET /api/claims/{claim_id}`.
   - `record_decision` for an approved payout <= $1,000 sets `decided`, and `pay_claim` succeeds with HTTP 200 and records `paid_amount`.
   - `record_decision` for an approved payout > $1,000 sets `waiting_for_sign_off`, and `pay_claim` returns HTTP 403 with `paid_amount` still unset.
   - `sign_off_claim` with a valid `handler_id` records sign-off, pays the claim, and sets status to `decided`; invalid `handler_id` returns HTTP 404.
   - `record_decision` for `decline` and `refer` sets `decided` and blocks `pay_claim` with HTTP 403.
-- [x] API smoke check against the running backend confirms `POST /api/claims/CLM-1001/decision` with payout `1500.0` sets `waiting_for_sign_off` and `POST /api/claims/CLM-1001/pay` with `{"amount": 1500.0}` returns HTTP 403.
-- [x] `npm run check:python` passes with >= 80% coverage.
+- [ ] API smoke check against the running backend confirms `POST /api/claims/CLM-1001/decision` with payout `1500.0` sets `waiting_for_sign_off` and `POST /api/claims/CLM-1001/pay` with `{"amount": 1500.0}` returns HTTP 403.
+- [ ] `npm run check:python` passes with >= 80% coverage.
 
 ---
 
@@ -88,14 +88,14 @@ Enforcing the $1,000 approval limit inside the backend's dedicated `pay_claim` e
 Routing every read, write, and instruction fetch through the backend API ensures strict separation between the agent and `data/` (protecting `data/evals/`), while logging steps from the tool wrappers makes agent progress observable in real time without complicating the model's job.
 
 **Success criteria:**
-- [x] `uv run pytest -q agent` passes tests using `StubModel` covering:
+- [ ] `uv run pytest -q agent` passes tests using `StubModel` covering:
   - Reading instructions, claim, policy, customer history, and policy wording via the backend API.
   - Approving and paying a claim <= $1,000 (ends `decided` and paid, with steps recorded).
   - Approving a claim > $1,000 where an attempted `pay_claim` is cleanly reported as blocked by the backend (ends `waiting_for_sign_off`, unpaid).
   - Declining and referring a claim (ends `decided`, unpaid).
   - CLI runner handling both single-claim (`CLM-1001`) and queue (`waiting` claims in order) modes.
-- [x] `uv run -m agent --help` (or invalid claim ID handling) exits cleanly with clear output.
-- [x] `npm run check:python` passes with >= 80% coverage across `backend/` and `agent/`.
+- [ ] `uv run -m agent --help` (or invalid claim ID handling) exits cleanly with clear output.
+- [ ] `npm run check:python` passes with >= 80% coverage across `backend/` and `agent/`.
 
 ---
 
@@ -119,8 +119,8 @@ Routing every read, write, and instruction fetch through the backend API ensures
 Building the brand system, navigation, queue overview, and read-only instructions first establishes clean component boundaries and styling rules before adding the richer claim detail and sign-off interactions.
 
 **Success criteria:**
-- [x] `npm run check:ts` passes (Prettier, ESLint, `tsc`, and Vitest with >= 80% statement coverage).
-- [x] With `npm run dev` running, inspecting `http://localhost:5173` in the browser via the Playwright MCP server confirms:
+- [ ] `npm run check:ts` passes (Prettier, ESLint, `tsc`, and Vitest with >= 80% statement coverage).
+- [ ] With `npm run dev` running, inspecting `http://localhost:5173` in the browser via the Playwright MCP server confirms:
   - The queue renders all 25 claims with `CLM-1001`, status counts, and formatted USD amounts.
   - Switching to **Agent instructions** displays the read-only prompt from `GET /api/instructions` with no editable inputs.
   - Visual layout matches `docs/BRAND.md` (fonts loaded, `#F0F4F5` surface, rounded outline-free white cards, no single-edge borders or top hairlines).
@@ -142,8 +142,8 @@ Building the brand system, navigation, queue overview, and read-only instruction
 Separating the detail view and sign-off workflow into its own phase keeps each PR/commit focused and lets us verify every claim state (`waiting`, `in_progress`, `waiting_for_sign_off`, `decided`) thoroughly in both unit tests and the browser.
 
 **Success criteria:**
-- [x] `npm run check:ts` passes with >= 80% statement coverage.
-- [x] With `npm run dev` running, inspecting the Claim Detail view in the browser via the Playwright MCP server confirms:
+- [ ] `npm run check:ts` passes with >= 80% statement coverage.
+- [ ] With `npm run dev` running, inspecting the Claim Detail view in the browser via the Playwright MCP server confirms:
   - Clicking `CLM-1001` displays the full story, 3 claimed items, 4 supporting documents, policy details (`UnderCover Premium`, Rome trip), and Maya Patel's prior claim history.
   - Activity steps posted via `POST /api/claims/{claim_id}/steps` appear in order in the Agent Activity panel.
   - A claim in `waiting_for_sign_off` shows the handler selector and **Sign off and pay** button; clicking it updates the claim to `Decided` and `Paid` and shows the signing handler's name.
@@ -165,6 +165,6 @@ Separating the detail view and sign-off workflow into its own phase keeps each P
 Running full-stack Playwright tests against the real FastAPI + SQLite backend and Vite dashboard verifies every contract end-to-end and ensures the pilot is ready for both automated checks and manual demos.
 
 **Success criteria:**
-- [x] `npm run check` passes completely (`check:python`, `check:ts`, and `e2e`) with zero errors and >= 80% coverage on both Python and TypeScript.
-- [x] `docs/STATUS.md` accurately lists all implemented components and exact commands (`npm run dev`, `npm run check`, `uv run -m agent`, `uv run -m agent CLM-1001`).
-- [x] Visual check in the browser via the Playwright MCP server confirms the queue, claim detail, activity steps, sign-off flow, and read-only instructions render cleanly with no console errors.
+- [ ] `npm run check` passes completely (`check:python`, `check:ts`, and `e2e`) with zero errors and >= 80% coverage on both Python and TypeScript.
+- [ ] `docs/STATUS.md` accurately lists all implemented components and exact commands (`npm run dev`, `npm run check`, `uv run -m agent`, `uv run -m agent CLM-1001`).
+- [ ] Visual check in the browser via the Playwright MCP server confirms the queue, claim detail, activity steps, sign-off flow, and read-only instructions render cleanly with no console errors.
