@@ -1,10 +1,13 @@
 # Status
 
-A hello-world skeleton with every check in place:
+Pilot implementation in progress (Phase 1 complete):
 
-- `backend/`: one route, `GET /api/health`
-- `agent/`: the entry point `run(claim_id, thread_id)`, with one tool that calls the health route
-- `dashboard/`: one page that shows whether the backend is up
-- `e2e/`: one test of that page
+- `backend/`: SQLite database (`data/undercover.db`) seeded idempotently from `data/` (excluding `data/evals/` and `data/claims_manual.md`), plus read-only endpoints for claims, policies, customers, policy wording, agent instructions, and handlers.
+- `agent/`: skeleton entry point `run(claim_id, thread_id)`.
+- `dashboard/`: skeleton health page.
+- `e2e/`: skeleton health test.
 
-Nothing of UnderCover is built yet. Update this file as you build.
+## Commands
+
+- `npm run dev` — start the backend and dashboard.
+- `npm run check` — run all Python, TypeScript, and Playwright checks.
